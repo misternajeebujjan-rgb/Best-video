@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shop Camera Link</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --line:#272b35; --text:#f4f5f7; --mut:#9aa1ad;
+    --pri:#22c55e; --pri-d:#16a34a; --warn:#ef4444; --accent:#3b82f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+       min-height:100vh;padding:env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0);}
+  .wrap{max-width:480px;margin:0 auto;padding-top:28px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--mut);font-size:13px;margin:0 0 26px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+  .choice{display:flex;flex-direction:column;gap:14px}
+  .choice button{all:unset;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:16px;
+                 padding:22px;text-align:left;display:flex;gap:14px;align-items:center}
+  .choice button:active{background:#1e222b}
+  .choice .ic{font-size:30px}
+  .choice b{display:block;font-size:16px}
+  .choice span{color:var(--mut);font-size:13px}
+  button.btn{all:unset;cursor:pointer;background:var(--pri);color:#06240f;font-weight:700;padding:13px 16px;
+             border-radius:12px;text-align:center;display:block;width:100%;font-size:15px}
+  button.btn:active{background:var(--pri-d)}
+  button.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:600}
+  button.btn.warn{background:var(--warn);color:#fff}
+  button.btn.ghost.on{background:rgba(239,68,68,.85);border-color:var(--warn);color:#fff}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:10px 0}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}
+  .dot.on{background:var(--pri);box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+  .dot.bad{background:var(--warn);box-shadow:0 0 0 4px rgba(239,68,68,.18)}
+  .linkbox{display:flex;gap:8px;background:#0b0d11;border:1px solid var(--line);border-radius:12px;padding:10px 12px;align-items:center}
+  .linkbox input{all:unset;flex:1;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .copybtn{all:unset;cursor:pointer;color:var(--pri);font-weight:700;font-size:13px;flex:none}
+  video{width:100%;border-radius:14px;background:#000;display:block;aspect-ratio:3/4;object-fit:cover}
+  .controls{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .controls button{all:unset;cursor:pointer;background:#1c2027;border:1px solid var(--line);border-radius:12px;
+                    padding:10px 14px;font-size:13px;display:flex;gap:6px;align-items:center}
+  .controls button.on{background:rgba(34,197,94,.15);border-color:var(--pri);color:var(--pri)}
+  .note{font-size:12px;color:var(--mut);line-height:1.5;margin-top:10px}
+  .back{all:unset;cursor:pointer;color:var(--mut);font-size:13px;margin-bottom:10px;display:inline-block}
+  .viewerFull{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
+  .viewerFull video{flex:1;border-radius:0;aspect-ratio:auto;object-fit:contain;width:100%;height:100%}
+  .vbar{position:absolute;left:0;right:0;bottom:0;padding:14px calc(14px + env(safe-area-inset-bottom,0)) calc(14px + env(safe-area-inset-bottom,0));
+        background:linear-gradient(0deg,rgba(0,0,0,.75),transparent);display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .vtop{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top,0)) 14px 20px;
+        background:linear-gradient(180deg,rgba(0,0,0,.7),transparent);display:flex;align-items:center;gap:10px}
+  .pill{background:rgba(255,255,255,.12);border-radius:99px;padding:6px 12px;font-size:12px;display:flex;align-items:center;gap:6px}
+  .pill.rec{background:rgba(239,68,68,.85)}
+  .pill.rec .dot{background:#fff;animation:recpulse 1s infinite}
+  @keyframes recpulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .snapflash{position:fixed;inset:0;background:#fff;z-index:60;opacity:0;pointer-events:none}
+  .snapflash.go{animation:snap .25s ease}
+  @keyframes snap{0%{opacity:.85}100%{opacity:0}}
+  .hide{display:none!important}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;text-align:center;gap:10px}
+  .spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--pri);animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .decoy{position:fixed;inset:0;background:#000;color:#555;display:flex;flex-direction:column;align-items:center;
+         justify-content:center;gap:10px;-webkit-user-select:none;user-select:none}
+  .decoy .dtime{font-size:15vw;font-weight:300;letter-spacing:2px;color:#777}
+  .decoy .ddate{font-size:14px;color:#3d3d3d}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* ============================================================
+   Shop Camera Link — a private two-way viewer between two of
+   YOUR OWN devices. The video never passes through any server
+   you don't control except a small free "introduction" service
+   (PeerJS cloud) that only helps the two phones find each other;
+   after that, video/audio flows directly phone-to-phone.
+   ============================================================ */
+
+const app = document.getElementById('app');
+const CODE_KEY = 'shopcam_code_v1';
+const ID_PREFIX = 'shopcam-';
+
+function randCode(len){
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let s = '';
+  for(let i = 0; i < len; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+function getOwnCode(){
+  let c = localStorage.getItem(CODE_KEY);
+  if(!c){ c = randCode(8); localStorage.setItem(CODE_KEY, c); }
+  return c;
+}
+function linkFor(code){
+  return location.origin + location.pathname + '#' + code;
+}
+async function keepAwake(){
+  try{
+    if('wakeLock' in navigator){
+      let lock = await navigator.wakeLock.request('screen');
+      document.addEventListener('visibilitychange', async () => {
+        if(document.visibilityState === 'visible'){
+          try{ lock = await navigator.wakeLock.request('screen'); }catch(e){}
+        }
+      });
+    }
+  }catch(e){}
+}
+
+const ROLE_KEY = 'shopcam_role_v1'; // 'host' once this phone is set up as the shop camera
+const rawHash = location.hash.replace('#', '').trim();
+const savedRole = localStorage.getItem(ROLE_KEY);
+
+/* ---------------- hidden entry: a plain clock screen until tapped 5 times ---------------- */
+let decoyTapN = 0, decoyTapT = 0, decoyTimer = null;
+function renderDecoy(onReveal){
+  app.innerHTML = `<div class="decoy" id="decoy"><div class="dtime" id="dtime"></div><div class="ddate" id="ddate"></div></div>`;
+  const tick = () => {
+    const d = new Date();
+    document.getElementById('dtime').textContent = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    document.getElementById('ddate').textContent = d.toLocaleDateString([], {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  };
+  tick();
+  clearInterval(decoyTimer);
+  decoyTimer = setInterval(tick, 1000);
+  document.getElementById('decoy').addEventListener('click', () => {
+    const now = Date.now();
+    decoyTapN = (now - decoyTapT < 1500) ? decoyTapN + 1 : 1;
+    decoyTapT = now;
+    if(decoyTapN >= 5){ decoyTapN = 0; clearInterval(decoyTimer); onReveal(); }
+  });
+}
+
+if(rawHash === 'host'){
+  localStorage.setItem(ROLE_KEY, 'host');
+  startHostFlow();
+} else if(rawHash){
+  renderViewer(rawHash);
+} else if(savedRole === 'host'){
+  startHostFlow();
+} else {
+  renderDecoy(renderHome);
+}
+
+function startHostFlow(){
+  const engine = createCamEngine();
+  renderDecoy(() => showCamPanel(engine));
+}
+
+function renderHome(){
+  app.innerHTML = `
+    <a class="back" id="backDecoy">← Back</a>
+    <h1>📷 Shop Camera Link</h1>
+    <p class="sub">Turn one phone into a live camera, watch it from the other — just the two of them, nothing else.</p>
+    <div class="choice">
+      <button id="goShop"><span class="ic">🏪</span><span><b>This phone is the shop camera</b><span>Set this phone up as the camera, once</span></span></button>
+      <button id="goView"><span class="ic">👁️</span><span><b>View a camera</b><span>Paste or open a link someone shared with you</span></span></button>
+    </div>
+    <div class="card">
+      <div class="sub" style="margin-bottom:8px">Send someone else this link so they can set up the shop phone — they just open it and tap Allow:</div>
+      <div class="linkbox"><input id="hostLinkOut" readonly value="${location.origin + location.pathname}#host"><button class="copybtn" id="copyHostBtn">Copy</button></div>
+    </div>
+  `;
+  document.getElementById('backDecoy').onclick = () => renderDecoy(renderHome);
+  document.getElementById('copyHostBtn').onclick = () => {
+    navigator.clipboard?.writeText(location.origin + location.pathname + '#host').then(() => toastBtn('copyHostBtn', 'Copied!'));
+  };
+  document.getElementById('goShop').onclick = () => { location.hash = 'host'; location.reload(); };
+  document.getElementById('goView').onclick = () => {
+    const code = prompt('Paste the code or the full link you were given:');
+    if(!code) return;
+    const m = code.match(/#([a-z0-9]+)/i);
+    location.hash = (m ? m[1] : code.trim());
+    location.reload();
+  };
+}
+
+/* ---------------- SHOP (camera) SIDE ----------------
+   createCamEngine() runs the camera + connection continuously,
+   whether or not anyone is looking at the control panel.
+   showCamPanel() is the visible UI, only reachable after the
+   5-tap reveal, and can be hidden again without stopping anything. */
+function createCamEngine(){
+  const code = getOwnCode();
+  const st = {
+    facing: 'environment', micOn: true, localStream: null,
+    peer: null, activeCall: null, activeConn: null,
+    statusText: 'Starting camera…', statusKind: 'bad', listeners: []
+  };
+
+  function setStatus(txt, kind){
+    st.statusText = txt; st.statusKind = kind;
+    st.listeners.forEach(fn => fn(txt, kind));
+  }
+
+  async function startCamera(){
+    try{
+      st.localStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:st.facing}, audio:true});
+      st.localStream.getAudioTracks().forEach(t => t.enabled = st.micOn);
+      const sv = document.getElementById('selfView'); if(sv) sv.srcObject = st.localStream;
+      setStatus('Camera ready. Waiting for viewer…', 'bad');
+      startPeer();
+      keepAwake();
+    }catch(e){
+      setStatus('Could not access the camera: ' + (e.message || e), 'bad');
+    }
+  }
+
+  async function flipCamera(){
+    st.facing = st.facing === 'environment' ? 'user' : 'environment';
+    try{
+      const ns = await navigator.mediaDevices.getUserMedia({video:{facingMode:st.facing}, audio:true});
+      const newTrack = ns.getVideoTracks()[0];
+      if(st.activeCall && st.activeCall.peerConnection){
+        const sender = st.activeCall.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+        if(sender) sender.replaceTrack(newTrack);
+      }
+      st.localStream.getVideoTracks().forEach(t => t.stop());
+      st.localStream.removeTrack(st.localStream.getVideoTracks()[0] || {});
+      const oldAudio = st.localStream.getAudioTracks()[0];
+      st.localStream = new MediaStream([newTrack, ...(oldAudio ? [oldAudio] : [])]);
+      const sv = document.getElementById('selfView'); if(sv) sv.srcObject = st.localStream;
+    }catch(e){ alert('Could not switch camera: ' + (e.message || e)); }
+  }
+
+  function toggleMic(){
+    st.micOn = !st.micOn;
+    st.localStream.getAudioTracks().forEach(t => t.enabled = st.micOn);
+  }
+
+  function startPeer(){
+    st.peer = new Peer(ID_PREFIX + code, {debug:0});
+    st.peer.on('open', () => setStatus('Camera ready. Waiting for viewer…', 'bad'));
+    st.peer.on('call', call => {
+      st.activeCall = call;
+      call.answer(st.localStream);
+      setStatus('Viewer connected', 'on');
+      call.on('close', () => { st.activeCall = null; setStatus('Viewer disconnected. Waiting…', 'bad'); });
+      call.on('error', () => { st.activeCall = null; setStatus('Connection lost. Waiting…', 'bad'); });
+    });
+    st.peer.on('connection', conn => {
+      st.activeConn = conn;
+      conn.on('data', msg => {
+        if(msg === 'flip') flipCamera();
+        if(msg === 'mic-toggle') toggleMic();
+      });
+    });
+    st.peer.on('disconnected', () => { setStatus('Reconnecting…', 'bad'); setTimeout(() => st.peer.reconnect(), 1500); });
+    st.peer.on('error', err => {
+      if(String(err.type) === 'unavailable-id'){
+        setTimeout(() => { try{ st.peer.destroy(); }catch(e){} startPeer(); }, 2000);
+      } else setStatus('Connection error: ' + err.type, 'bad');
+    });
+  }
+
+  startCamera();
+
+  return {
+    code,
+    get localStream(){ return st.localStream; },
+    get micOn(){ return st.micOn; },
+    flipCamera, toggleMic,
+    onStatus(fn){ st.listeners.push(fn); fn(st.statusText, st.statusKind); },
+    destroy(){
+      try{ st.peer && st.peer.destroy(); }catch(e){}
+      try{ st.localStream && st.localStream.getTracks().forEach(t => t.stop()); }catch(e){}
+    }
+  };
+}
+
+function showCamPanel(engine){
+  app.innerHTML = `
+    <h1>🏪 Shop Camera</h1>
+    <p class="sub">This phone is set up as the shop camera. Opening this page always starts the camera straight away.</p>
+    <div class="card">
+      <div class="status"><span class="dot" id="dot"></span><span id="statusTxt"></span></div>
+      <video id="selfView" muted playsinline autoplay></video>
+      <div class="controls">
+        <button id="flipBtn">🔄 Flip camera</button>
+        <button id="micBtn" class="${engine.micOn ? 'on' : ''}">${engine.micOn ? '🎤 Mic on' : '🔇 Mic off'}</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sub" style="margin-bottom:8px">Share this link with yourself (on your other phone):</div>
+      <div class="linkbox"><input id="linkOut" readonly value="${linkFor(engine.code)}"><button class="copybtn" id="copyBtn">Copy</button></div>
+      <div class="note">Anyone with this link can watch this camera, so don't share it with others. If you ever think someone else got it, tap "New link" below to shut the old one off immediately.</div>
+      <div style="height:10px"></div>
+      <button class="btn ghost" id="newLinkBtn">↻ New link (disable the old one)</button>
+    </div>
+    <div class="card">
+      <button class="btn ghost" id="hideBtn">🙈 Hide this screen</button>
+      <div style="height:10px"></div>
+      <button class="btn warn" id="resetBtn">This is not the shop phone anymore</button>
+    </div>
+  `;
+  const selfView = document.getElementById('selfView');
+  if(engine.localStream) selfView.srcObject = engine.localStream;
+
+  engine.onStatus((txt, kind) => {
+    document.getElementById('statusTxt').textContent = txt;
+    document.getElementById('dot').className = 'dot' + (kind === 'on' ? ' on' : kind === 'bad' ? ' bad' : '');
+  });
+
+  document.getElementById('flipBtn').onclick = () => engine.flipCamera();
+  document.getElementById('micBtn').onclick = () => {
+    engine.toggleMic();
+    const b = document.getElementById('micBtn');
+    b.classList.toggle('on', engine.micOn);
+    b.textContent = engine.micOn ? '🎤 Mic on' : '🔇 Mic off';
+  };
+  document.getElementById('copyBtn').onclick = () => {
+    navigator.clipboard?.writeText(linkFor(engine.code)).then(() => toastBtn('copyBtn', 'Copied!'));
+  };
+  document.getElementById('newLinkBtn').onclick = () => {
+    if(!confirm('This will disconnect the current link. Continue?')) return;
+    engine.destroy();
+    localStorage.removeItem(CODE_KEY);
+    location.reload();
+  };
+  document.getElementById('hideBtn').onclick = () => renderDecoy(() => showCamPanel(engine));
+  document.getElementById('resetBtn').onclick = () => {
+    if(!confirm('Stop this phone from being the shop camera?')) return;
+    engine.destroy();
+    localStorage.removeItem(ROLE_KEY);
+    localStorage.removeItem(CODE_KEY);
+    location.hash = '';
+    location.reload();
+  };
+}
+
+function toastBtn(id, txt){
+  const b = document.getElementById(id); const old = b.textContent;
+  b.textContent = txt; setTimeout(() => b.textContent = old, 1200);
+}
+
+/* ---------------- VIEWER SIDE ---------------- */
+function renderViewer(code){
+  app.innerHTML = `<div class="center"><div class="spin"></div><div class="sub">Connecting to camera…</div></div>`;
+
+  const peer = new Peer(undefined, {debug:0});
+  let conn = null;
+  let call = null;
+
+  let recorder = null, recChunks = [], recSecs = 0, recTimer = null;
+
+  function showFull(){
+    document.body.insertAdjacentHTML('beforeend', `
+      <div class="viewerFull" id="vf">
+        <video id="rv" autoplay playsinline></video>
+        <div class="snapflash" id="snapflash"></div>
+        <div class="vtop">
+          <span class="pill" id="livePill"><span class="dot on"></span> Live</span>
+          <span style="flex:1"></span>
+          <button class="btn ghost" style="width:auto;padding:6px 12px" id="vExit">✕ Close</button>
+        </div>
+        <div class="vbar">
+          <button class="btn ghost" style="width:auto" id="vPhoto">📸 Photo</button>
+          <button class="btn ghost" style="width:auto" id="vRec">⏺ Record</button>
+          <button class="btn ghost" style="width:auto" id="vFlip">🔄 Flip their camera</button>
+          <button class="btn ghost" style="width:auto" id="vMic">🎤 Toggle their mic</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('vExit').onclick = () => {
+      if(recorder && recorder.state === 'recording') recorder.stop();
+      location.hash = ''; location.reload();
+    };
+    document.getElementById('vFlip').onclick = () => conn && conn.send('flip');
+    document.getElementById('vMic').onclick = () => conn && conn.send('mic-toggle');
+    document.getElementById('vPhoto').onclick = takePhoto;
+    document.getElementById('vRec').onclick = toggleRecord;
+  }
+
+  function takePhoto(){
+    const v = document.getElementById('rv');
+    if(!v || !v.videoWidth){ alert('Video not ready yet'); return; }
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    const flash = document.getElementById('snapflash');
+    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+    c.toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'shop-photo-' + Date.now() + '.jpg';
+      document.body.appendChild(a); a.click(); a.remove();
+    }, 'image/jpeg', 0.92);
+  }
+
+  function toggleRecord(){
+    const btn = document.getElementById('vRec');
+    const pill = document.getElementById('livePill');
+    if(recorder && recorder.state === 'recording'){
+      recorder.stop();
+      return;
+    }
+    const v = document.getElementById('rv');
+    const stream = v.srcObject;
+    if(!stream){ alert('Video not ready yet'); return; }
+    let mime = 'video/webm;codecs=vp8,opus';
+    if(!(window.MediaRecorder && MediaRecorder.isTypeSupported(mime))) mime = 'video/webm';
+    recChunks = [];
+    try{ recorder = new MediaRecorder(stream, {mimeType: mime}); }
+    catch(e){ alert('Recording is not supported on this browser'); return; }
+    recorder.ondataavailable = e => { if(e.data && e.data.size) recChunks.push(e.data); };
+    recorder.onstop = () => {
+      clearInterval(recTimer);
+      btn.textContent = '⏺ Record'; btn.classList.remove('on');
+      pill.classList.remove('rec'); pill.innerHTML = '<span class="dot on"></span> Live';
+      const blob = new Blob(recChunks, {type: 'video/webm'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'shop-video-' + Date.now() + '.webm';
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    recorder.start();
+    recSecs = 0;
+    btn.textContent = '⏹ Stop'; btn.classList.add('on');
+    pill.classList.add('rec');
+    const tick = () => { recSecs++; const m = String(Math.floor(recSecs/60)).padStart(2,'0'), s = String(recSecs%60).padStart(2,'0'); pill.innerHTML = '<span class="dot"></span> REC ' + m + ':' + s; };
+    tick(); recTimer = setInterval(tick, 1000);
+  }
+
+  function connectCall(){
+    call = peer.call(ID_PREFIX + code, new MediaStream());
+    if(!call){ retry('Camera not reachable yet'); return; }
+    call.on('stream', remoteStream => {
+      showFull();
+      document.getElementById('rv').srcObject = remoteStream;
+    });
+    call.on('close', () => retry('Camera went offline'));
+    call.on('error', () => retry('Connection lost'));
+  }
+
+  function retry(msg){
+    document.getElementById('vf')?.remove();
+    app.innerHTML = `<div class="center"><div class="spin"></div><div class="sub">${msg}. Retrying…</div></div>`;
+    setTimeout(connectCall, 2500);
+  }
+
+  peer.on('open', () => {
+    conn = peer.connect(ID_PREFIX + code);
+    connectCall();
+  });
+  peer.on('error', err => {
+    if(String(err.type) === 'peer-unavailable') retry('Camera is offline');
+    else retry('Connection error');
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shop Camera Link</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --line:#272b35; --text:#f4f5f7; --mut:#9aa1ad;
+    --pri:#22c55e; --pri-d:#16a34a; --warn:#ef4444; --accent:#3b82f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+       min-height:100vh;padding:env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0);}
+  .wrap{max-width:480px;margin:0 auto;padding-top:28px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--mut);font-size:13px;margin:0 0 26px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+  .choice{display:flex;flex-direction:column;gap:14px}
+  .choice button{all:unset;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:16px;
+                 padding:22px;text-align:left;display:flex;gap:14px;align-items:center}
+  .choice button:active{background:#1e222b}
+  .choice .ic{font-size:30px}
+  .choice b{display:block;font-size:16px}
+  .choice span{color:var(--mut);font-size:13px}
+  button.btn{all:unset;cursor:pointer;background:var(--pri);color:#06240f;font-weight:700;padding:13px 16px;
+             border-radius:12px;text-align:center;display:block;width:100%;font-size:15px}
+  button.btn:active{background:var(--pri-d)}
+  button.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:600}
+  button.btn.warn{background:var(--warn);color:#fff}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:10px 0}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}
+  .dot.on{background:var(--pri);box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+  .dot.bad{background:var(--warn);box-shadow:0 0 0 4px rgba(239,68,68,.18)}
+  .linkbox{display:flex;gap:8px;background:#0b0d11;border:1px solid var(--line);border-radius:12px;padding:10px 12px;align-items:center}
+  .linkbox input{all:unset;flex:1;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .copybtn{all:unset;cursor:pointer;color:var(--pri);font-weight:700;font-size:13px;flex:none}
+  video{width:100%;border-radius:14px;background:#000;display:block;aspect-ratio:3/4;object-fit:cover}
+  .note{font-size:12px;color:var(--mut);line-height:1.5;margin-top:10px}
+  .back{all:unset;cursor:pointer;color:var(--mut);font-size:13px;margin-bottom:10px;display:inline-block}
+  .viewerFull{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
+  .viewerFull video{flex:1;border-radius:0;aspect-ratio:auto;object-fit:contain;width:100%;height:100%}
+  .vbar{position:absolute;left:0;right:0;bottom:0;padding:14px calc(14px + env(safe-area-inset-bottom,0)) calc(14px + env(safe-area-inset-bottom,0));
+        background:linear-gradient(0deg,rgba(0,0,0,.75),transparent);display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .vtop{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top,0)) 14px 20px;
+        background:linear-gradient(180deg,rgba(0,0,0,.7),transparent);display:flex;align-items:center;gap:10px}
+  .pill{background:rgba(255,255,255,.12);border-radius:99px;padding:6px 12px;font-size:12px;display:flex;align-items:center;gap:6px}
+  .hide{display:none!important}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;text-align:center;gap:10px}
+  .spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--pri);animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .decoy{position:fixed;inset:0;background:#000;color:#555;display:flex;flex-direction:column;align-items:center;
+         justify-content:center;gap:10px;-webkit-user-select:none;user-select:none}
+  .decoy .dtime{font-size:15vw;font-weight:300;letter-spacing:2px;color:#777}
+  .decoy .ddate{font-size:14px;color:#3d3d3d}
+  .playcard{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:40px 18px}
+  .playbtn{width:84px;height:84px;border-radius:50%;background:var(--pri);display:flex;align-items:center;justify-content:center;
+           font-size:30px;color:#06240f;cursor:pointer;box-shadow:0 0 0 10px rgba(34,197,94,.12)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* ============================================================
+   Shop Camera Link — a private two-way viewer between two of
+   YOUR OWN devices. The video never passes through any server
+   you don't control except a small free "introduction" service
+   (PeerJS cloud) that only helps the two phones find each other;
+   after that, video/audio flows directly phone-to-phone.
+
+   Shop phone (opened via the #host link): a plain, honest
+   "tap to start the shop camera" screen. Tapping it asks for
+   camera/mic permission right there and then goes live — no
+   hidden tricks, so whoever is sitting at the shop phone always
+   knows the camera is on.
+
+   Owner's phone (no hash / plain link): opens to a quiet clock
+   screen. Five quick taps reveal the home screen, where you can
+   grab the link to send to the shop phone, or open the live view.
+   ============================================================ */
+
+const app = document.getElementById('app');
+const CODE_KEY = 'shopcam_code_v1';
+const ID_PREFIX = 'shopcam-';
+
+function randCode(len){
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let s = '';
+  for(let i = 0; i < len; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+function getOwnCode(){
+  let c = localStorage.getItem(CODE_KEY);
+  if(!c){ c = randCode(8); localStorage.setItem(CODE_KEY, c); }
+  return c;
+}
+function linkFor(code){
+  return location.origin + location.pathname + '#' + code;
+}
+async function keepAwake(){
+  try{
+    if('wakeLock' in navigator){
+      let lock = await navigator.wakeLock.request('screen');
+      document.addEventListener('visibilitychange', async () => {
+        if(document.visibilityState === 'visible'){
+          try{ lock = await navigator.wakeLock.request('screen'); }catch(e){}
+        }
+      });
+    }
+  }catch(e){}
+}
+
+const rawHash = location.hash.replace('#', '').trim();
+
+/* ---------------- owner's lock screen: plain clock until tapped 5 times ---------------- */
+let decoyTapN = 0, decoyTapT = 0, decoyTimer = null;
+function renderDecoy(onReveal){
+  app.innerHTML = `<div class="decoy" id="decoy"><div class="dtime" id="dtime"></div><div class="ddate" id="ddate"></div></div>`;
+  const tick = () => {
+    const d = new Date();
+    document.getElementById('dtime').textContent = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    document.getElementById('ddate').textContent = d.toLocaleDateString([], {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  };
+  tick();
+  clearInterval(decoyTimer);
+  decoyTimer = setInterval(tick, 1000);
+  document.getElementById('decoy').addEventListener('click', () => {
+    const now = Date.now();
+    decoyTapN = (now - decoyTapT < 1500) ? decoyTapN + 1 : 1;
+    decoyTapT = now;
+    if(decoyTapN >= 5){ decoyTapN = 0; clearInterval(decoyTimer); onReveal(); }
+  });
+}
+
+if(rawHash === 'host'){
+  renderHostStart();
+} else if(rawHash){
+  renderOwnerViewer(rawHash);
+} else {
+  renderDecoy(renderOwnerHome);
+}
+
+/* ---------------- OWNER SIDE (your phone) ---------------- */
+function renderOwnerHome(){
+  const code = getOwnCode();
+  app.innerHTML = `
+    <h1>📷 Shop Camera</h1>
+    <p class="sub">Apni dukaan ke camera ko yahan se live dekhein.</p>
+    <div class="choice">
+      <button id="goView"><span class="ic">👁️</span><span><b>Shop camera dekhein</b><span>Live feed kholein</span></span></button>
+    </div>
+    <div class="card">
+      <div class="sub" style="margin-bottom:8px">Ye link shop wale phone (jo camera banega) par bhejein — wahan khulte hi ek "Start" button hoga, usi se permission maangi jayegi:</div>
+      <div class="linkbox"><input id="hostLinkOut" readonly value="${location.origin + location.pathname}#host"><button class="copybtn" id="copyHostBtn">Copy</button></div>
+    </div>
+  `;
+  document.getElementById('copyHostBtn').onclick = () => {
+    navigator.clipboard?.writeText(location.origin + location.pathname + '#host').then(() => toastBtn('copyHostBtn', 'Copied!'));
+  };
+  document.getElementById('goView').onclick = () => { location.hash = code; location.reload(); };
+}
+
+function renderOwnerViewer(code){
+  renderViewerUI(code, true);
+}
+
+function toastBtn(id, txt){
+  const b = document.getElementById(id); const old = b.textContent;
+  b.textContent = txt; setTimeout(() => b.textContent = old, 1200);
+}
+
+/* ---------------- SHOP (camera) SIDE — opened via the #host link ----------------
+   No decoy, no taps: a single clear screen, one tap starts everything. */
+function renderHostStart(){
+  app.innerHTML = `
+    <div class="playcard">
+      <div class="playbtn" id="startBtn">▶</div>
+      <div>
+        <h1 style="margin-bottom:6px">Shop Camera</h1>
+        <p class="sub" style="margin:0">Start dabane par camera aur mic ki permission maangi jayegi, phir camera chalu ho jayega.</p>
+      </div>
+    </div>
+  `;
+  document.getElementById('startBtn').onclick = () => startHostCamera();
+}
+
+function startHostCamera(){
+  app.innerHTML = `<div class="center"><div class="spin"></div><div class="sub">Permission maangi ja rahi hai…</div></div>`;
+  const engine = createCamEngine();
+  engine.onReady(() => showCamPanel(engine));
+  engine.onFail((msg) => {
+    app.innerHTML = `
+      <div class="center">
+        <div class="sub">${msg}</div>
+        <button class="btn" id="retryBtn" style="width:auto;padding:12px 20px">Dobara koshish karein</button>
+      </div>
+    `;
+    document.getElementById('retryBtn').onclick = renderHostStart;
+  });
+}
+
+function createCamEngine(){
+  const code = getOwnCode();
+  const st = {
+    facing: 'environment', micOn: true, localStream: null,
+    peer: null, activeCall: null, activeConn: null,
+    statusText: 'Camera shuru ho rahi hai…', statusKind: 'bad',
+    listeners: [], readyFns: [], failFns: []
+  };
+
+  function setStatus(txt, kind){
+    st.statusText = txt; st.statusKind = kind;
+    st.listeners.forEach(fn => fn(txt, kind));
+  }
+
+  async function startCamera(){
+    try{
+      st.localStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:st.facing}, audio:true});
+      st.localStream.getAudioTracks().forEach(t => t.enabled = st.micOn);
+      setStatus('Camera live hai. Viewer ka intezaar…', 'bad');
+      startPeer();
+      keepAwake();
+      st.readyFns.forEach(fn => fn());
+    }catch(e){
+      st.failFns.forEach(fn => fn('Camera ya mic ki permission nahi mili. ' + (e.message || e)));
+    }
+  }
+
+  async function flipCamera(){
+    st.facing = st.facing === 'environment' ? 'user' : 'environment';
+    try{
+      const ns = await navigator.mediaDevices.getUserMedia({video:{facingMode:st.facing}, audio:true});
+      const newTrack = ns.getVideoTracks()[0];
+      if(st.activeCall && st.activeCall.peerConnection){
+        const sender = st.activeCall.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+        if(sender) sender.replaceTrack(newTrack);
+      }
+      st.localStream.getVideoTracks().forEach(t => t.stop());
+      st.localStream.removeTrack(st.localStream.getVideoTracks()[0] || {});
+      const oldAudio = st.localStream.getAudioTracks()[0];
+      st.localStream = new MediaStream([newTrack, ...(oldAudio ? [oldAudio] : [])]);
+      const sv = document.getElementById('selfView'); if(sv) sv.srcObject = st.localStream;
+    }catch(e){ alert('Camera switch nahi ho saka: ' + (e.message || e)); }
+  }
+
+  function toggleMic(){
+    st.micOn = !st.micOn;
+    st.localStream.getAudioTracks().forEach(t => t.enabled = st.micOn);
+  }
+
+  function startPeer(){
+    st.peer = new Peer(ID_PREFIX + code, {debug:0});
+    st.peer.on('open', () => setStatus('Camera live hai. Viewer ka intezaar…', 'bad'));
+    st.peer.on('call', call => {
+      st.activeCall = call;
+      call.answer(st.localStream);
+      setStatus('Live — dekha ja raha hai', 'on');
+      call.on('close', () => { st.activeCall = null; setStatus('Viewer hat gaya. Intezaar…', 'bad'); });
+      call.on('error', () => { st.activeCall = null; setStatus('Connection toot gaya. Intezaar…', 'bad'); });
+    });
+    st.peer.on('connection', conn => {
+      st.activeConn = conn;
+      conn.on('data', msg => {
+        if(msg === 'flip') flipCamera();
+        if(msg === 'mic-toggle') toggleMic();
+      });
+    });
+    st.peer.on('disconnected', () => { setStatus('Dobara judne ki koshish…', 'bad'); setTimeout(() => st.peer.reconnect(), 1500); });
+    st.peer.on('error', err => {
+      if(String(err.type) === 'unavailable-id'){
+        setTimeout(() => { try{ st.peer.destroy(); }catch(e){} startPeer(); }, 2000);
+      } else setStatus('Connection error: ' + err.type, 'bad');
+    });
+  }
+
+  startCamera();
+
+  return {
+    code,
+    get localStream(){ return st.localStream; },
+    get micOn(){ return st.micOn; },
+    flipCamera, toggleMic,
+    onStatus(fn){ st.listeners.push(fn); fn(st.statusText, st.statusKind); },
+    onReady(fn){ st.readyFns.push(fn); },
+    onFail(fn){ st.failFns.push(fn); },
+    destroy(){
+      try{ st.peer && st.peer.destroy(); }catch(e){}
+      try{ st.localStream && st.localStream.getTracks().forEach(t => t.stop()); }catch(e){}
+    }
+  };
+}
+
+function showCamPanel(engine){
+  app.innerHTML = `
+    <h1>🏪 Shop Camera — Live hai</h1>
+    <div class="card">
+      <div class="status"><span class="dot" id="dot"></span><span id="statusTxt"></span></div>
+      <video id="selfView" muted playsinline autoplay></video>
+    </div>
+    <div class="note" style="margin-bottom:12px">Ye screen khuli rahegi toh camera chalta rahega. Phone ko band ya lock na karein jab tak dekhna ho.</div>
+    <button class="btn warn" id="stopBtn">Camera band karein</button>
+  `;
+  const selfView = document.getElementById('selfView');
+  if(engine.localStream) selfView.srcObject = engine.localStream;
+
+  engine.onStatus((txt, kind) => {
+    document.getElementById('statusTxt').textContent = txt;
+    document.getElementById('dot').className = 'dot' + (kind === 'on' ? ' on' : kind === 'bad' ? ' bad' : '');
+  });
+
+  document.getElementById('stopBtn').onclick = () => {
+    engine.destroy();
+    renderHostStart();
+  };
+}
+
+/* ---------------- VIEWER (used by the owner, after unlocking) ---------------- */
+function renderViewerUI(code, isOwner){
+  app.innerHTML = `<div class="center"><div class="spin"></div><div class="sub">Camera se jud rahe hain…</div></div>`;
+
+  const peer = new Peer(undefined, {debug:0});
+  let conn = null;
+  let call = null;
+
+  function showFull(){
+    document.body.insertAdjacentHTML('beforeend', `
+      <div class="viewerFull" id="vf">
+        <video id="rv" autoplay playsinline></video>
+        <div class="vtop">
+          <span class="pill"><span class="dot on"></span> Live</span>
+          <span style="flex:1"></span>
+          <button class="btn ghost" style="width:auto;padding:6px 12px" id="vExit">✕ Band karein</button>
+        </div>
+        <div class="vbar">
+          <button class="btn ghost" style="width:auto" id="vFlip">🔄 Camera flip karein</button>
+          <button class="btn ghost" style="width:auto" id="vMic">🎤 Mic on/off</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('vExit').onclick = () => { location.hash = ''; location.reload(); };
+    document.getElementById('vFlip').onclick = () => conn && conn.send('flip');
+    document.getElementById('vMic').onclick = () => conn && conn.send('mic-toggle');
+  }
+
+  function connectCall(){
+    call = peer.call(ID_PREFIX + code, new MediaStream());
+    if(!call){ retry('Camera abhi reachable nahi'); return; }
+    call.on('stream', remoteStream => {
+      showFull();
+      document.getElementById('rv').srcObject = remoteStream;
+    });
+    call.on('close', () => retry('Camera offline ho gaya'));
+    call.on('error', () => retry('Connection toot gaya'));
+  }
+
+  function retry(msg){
+    document.getElementById('vf')?.remove();
+    app.innerHTML = `<div class="center"><div class="spin"></div><div class="sub">${msg}. Dobara koshish ho rahi hai…</div></div>`;
+    setTimeout(connectCall, 2500);
+  }
+
+  peer.on('open', () => {
+    conn = peer.connect(ID_PREFIX + code);
+    connectCall();
+  });
+  peer.on('error', err => {
+    if(String(err.type) === 'peer-unavailable') retry('Camera offline hai');
+    else retry('Connection error');
+  });
+}
+</script>
+</body>
+</html>
